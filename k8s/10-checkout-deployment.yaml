@@ -5,6 +5,7 @@ metadata:
   namespace: loja
   labels:
     app: checkout
+    app.kubernetes.io/name: checkout
     app.kubernetes.io/part-of: vitrine
 spec:
   replicas: 3
@@ -15,6 +16,7 @@ spec:
     metadata:
       labels:
         app: checkout
+        app.kubernetes.io/name: checkout
         app.kubernetes.io/part-of: vitrine
     spec:
       containers:
