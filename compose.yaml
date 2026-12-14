@@ -1,0 +1,19 @@
+services:
+  payments:
+    build: ./app/payments
+    image: vitrine/payments:0.1.0
+    environment:
+      LATENCY_MS: ${PAYMENTS_LATENCY_MS:-0}
+      FAILURE_RATE: ${PAYMENTS_FAILURE_RATE:-0}
+
+  checkout:
+    build: ./app/checkout
+    image: vitrine/checkout:0.1.0
+    ports:
+      - "8002:8000"
+    environment:
+      PAYMENTS_URL: http://payments:8000
+      PAYMENTS_TIMEOUT_S: "2"
+    depends_on:
+      payments:
+        condition: service_healthy
