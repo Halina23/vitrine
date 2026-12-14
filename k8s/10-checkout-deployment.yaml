@@ -19,6 +19,16 @@ spec:
         app.kubernetes.io/name: checkout
         app.kubernetes.io/part-of: vitrine
     spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: checkout
+          matchLabelKeys:
+            - pod-template-hash
       containers:
         - name: checkout
           image: nginx:1.27-alpine
