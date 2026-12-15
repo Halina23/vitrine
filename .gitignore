@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OpenTofu/Terraform: state and plans may contain secrets
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform/
+
+# Secrets and environment variables
+.env
+.env.*
+!.env.example
+*.key
