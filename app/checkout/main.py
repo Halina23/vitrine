@@ -56,7 +56,7 @@ def place_order():
         response.raise_for_status()
     except httpx.HTTPError as error:
         message = f"Payment failed ({type(error).__name__}). Please try again."
-        return HTMLResponse(RESULT.format(message=message), status_code=200)
+        return HTMLResponse(RESULT.format(message=message), status_code=502)
     payment = response.json()
     message = f"Order {order_id} paid: payment {payment['payment_id']} {payment['status']}."
     return RESULT.format(message=message)
