@@ -4,6 +4,11 @@ on:
   pull_request:
   push:
     branches: [main]
+    paths-ignore:
+      - "k8s/**"
+      - "argocd/**"
+      - "incidentes/**"
+      - "**.md"
 
 permissions:
   contents: read
@@ -82,3 +87,40 @@ jobs:
       - name: Push the image
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: docker push "$IMAGE"
+
+  deploy:
+    name: Open deploy pull request
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7.0.1
+
+      - name: Update the image tags
+        run: |
+          sed -i -E "s|(image: ghcr.io/halina23/vitrine-checkout:).*|\1${GITHUB_SHA}|" k8s/10-checkout-deployment.yaml
+          sed -i -E "s|(image: ghcr.io/halina23/vitrine-payments:).*|\1${GITHUB_SHA}|" k8s/20-payments-deployment.yaml
+          git diff
+
+      - name: Open the pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git diff --quiet; then
+            echo "Image tags are already up to date"
+            exit 0
+          fi
+          SHORT="${GITHUB_SHA::7}"
+          BRANCH="deploy/${SHORT}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git commit -am "deploy: update images to ${SHORT}"
+          git push origin "$BRANCH"
+          gh pr create --base main --head "$BRANCH" \
+            --title "Deploy ${SHORT}" \
+            --body "Update checkout and payments to the images built from ${GITHUB_SHA}. Merging this pull request deploys them with Argo CD."
