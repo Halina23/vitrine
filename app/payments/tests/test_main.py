@@ -45,7 +45,7 @@ def test_payment_rejects_missing_amount():
 def test_metrics_count_requests():
     client.get("/healthz")
 
-    response = client.get("/metrics")
+    response = client.get("/metrics", follow_redirects=False)
 
     assert response.status_code == 200
     assert 'http_requests_total{method="GET",path="/healthz",status="200"}' in response.text

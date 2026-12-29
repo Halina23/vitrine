@@ -4,8 +4,8 @@ import uuid
 
 import httpx
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
-from prometheus_client import Counter, Histogram, make_asgi_app
+from fastapi.responses import HTMLResponse, Response
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 
 APP_VERSION = os.getenv("APP_VERSION", "0.1.0")
 PAYMENTS_URL = os.getenv("PAYMENTS_URL", "http://payments:8000")
@@ -38,7 +38,9 @@ async def record_metrics(request: Request, call_next):
     return response
 
 
-app.mount("/metrics", make_asgi_app())
+@app.get("/metrics")
+def metrics():
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 PAGE = """<!doctype html>
 <html lang="en">
