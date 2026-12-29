@@ -40,3 +40,12 @@ def test_payment_rejects_missing_amount():
     response = client.post("/payments", json={"order_id": "order-1"})
 
     assert response.status_code == 422
+
+
+def test_metrics_count_requests():
+    client.get("/healthz")
+
+    response = client.get("/metrics")
+
+    assert response.status_code == 200
+    assert 'http_requests_total{method="GET",path="/healthz",status="200"}' in response.text
