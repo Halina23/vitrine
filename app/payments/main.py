@@ -4,8 +4,8 @@ import random
 import time
 import uuid
 
-from fastapi import FastAPI, HTTPException, Request
-from prometheus_client import Counter, Histogram, make_asgi_app
+from fastapi import FastAPI, HTTPException, Request, Response
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from pydantic import BaseModel
 
 APP_VERSION = os.getenv("APP_VERSION", "0.1.0")
@@ -38,7 +38,9 @@ async def record_metrics(request: Request, call_next):
     return response
 
 
-app.mount("/metrics", make_asgi_app())
+@app.get("/metrics")
+def metrics():
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 class PaymentRequest(BaseModel):

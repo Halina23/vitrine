@@ -76,7 +76,7 @@ def test_home_shows_how_the_store_is_deployed():
 def test_metrics_count_requests():
     client.get("/healthz")
 
-    response = client.get("/metrics")
+    response = client.get("/metrics", follow_redirects=False)
 
     assert response.status_code == 200
     assert 'http_requests_total{method="GET",path="/healthz",status="200"}' in response.text
