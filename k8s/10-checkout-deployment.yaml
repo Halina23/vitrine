@@ -34,7 +34,7 @@ spec:
             - pod-template-hash
       containers:
         - name: checkout
-          image: ghcr.io/halina23/vitrine-checkout:ea4faf526b851cc507963a51cd5a97d91aa73ba2
+          image: ghcr.io/halina23/vitrine-checkout:7a9b77fa85d829fffcfc311883fee7809faaffd4
           ports:
             - name: http
               containerPort: 8000
