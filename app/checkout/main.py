@@ -19,7 +19,7 @@ PAGE = """<!doctype html>
   <h1>Vitrine</h1>
   <p>Your cart: 1 item, total R$ {total:.2f}</p>
   <form method="post" action="/checkout"><button type="submit">Place order</button></form>
-  <p style="color: gray;">checkout {version}</p>
+  <p style="color: gray;">checkout {version} - deployed by Argo CD</p>
 </body>
 </html>"""
 

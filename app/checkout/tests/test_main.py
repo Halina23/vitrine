@@ -65,3 +65,9 @@ def test_checkout_returns_502_when_payments_times_out(monkeypatch):
 
     assert response.status_code == 502
     assert "ReadTimeout" in response.text
+
+
+def test_home_shows_how_the_store_is_deployed():
+    response = client.get("/")
+
+    assert "deployed by Argo CD" in response.text
