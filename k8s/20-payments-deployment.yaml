@@ -34,7 +34,7 @@ spec:
             - pod-template-hash
       containers:
         - name: payments
-          image: ghcr.io/halina23/vitrine-payments:6d0ec6c5a36a2eb4bc134f47bbdde9920dd3a9ae
+          image: ghcr.io/halina23/vitrine-payments:ea4faf526b851cc507963a51cd5a97d91aa73ba2
           ports:
             - name: http
               containerPort: 8000
