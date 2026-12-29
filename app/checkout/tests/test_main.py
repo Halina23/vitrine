@@ -71,3 +71,12 @@ def test_home_shows_how_the_store_is_deployed():
     response = client.get("/")
 
     assert "deployed by Argo CD" in response.text
+
+
+def test_metrics_count_requests():
+    client.get("/healthz")
+
+    response = client.get("/metrics")
+
+    assert response.status_code == 200
+    assert 'http_requests_total{method="GET",path="/healthz",status="200"}' in response.text

@@ -1,9 +1,11 @@
 import os
+import time
 import uuid
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
+from prometheus_client import Counter, Histogram, make_asgi_app
 
 APP_VERSION = os.getenv("APP_VERSION", "0.1.0")
 PAYMENTS_URL = os.getenv("PAYMENTS_URL", "http://payments:8000")
@@ -11,6 +13,32 @@ PAYMENTS_TIMEOUT_S = float(os.getenv("PAYMENTS_TIMEOUT_S", "2"))
 CART_TOTAL = 150.00
 
 app = FastAPI(title="checkout")
+
+REQUESTS = Counter(
+    "http_requests_total",
+    "HTTP requests handled, by method, route and status code.",
+    ["method", "path", "status"],
+)
+LATENCY = Histogram(
+    "http_request_duration_seconds",
+    "Time to handle an HTTP request, by method and route.",
+    ["method", "path"],
+    buckets=(0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5),
+)
+
+
+@app.middleware("http")
+async def record_metrics(request: Request, call_next):
+    start = time.perf_counter()
+    response = await call_next(request)
+    route = request.scope.get("route")
+    path = route.path if route else "unmatched"
+    REQUESTS.labels(request.method, path, str(response.status_code)).inc()
+    LATENCY.labels(request.method, path).observe(time.perf_counter() - start)
+    return response
+
+
+app.mount("/metrics", make_asgi_app())
 
 PAGE = """<!doctype html>
 <html lang="en">
