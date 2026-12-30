@@ -12,6 +12,9 @@ PAYMENTS_URL = os.getenv("PAYMENTS_URL", "http://payments:8000")
 PAYMENTS_TIMEOUT_S = float(os.getenv("PAYMENTS_TIMEOUT_S", "2"))
 CART_TOTAL = 150.00
 
+# One client for the whole process: it keeps connections to payments open and reuses them
+PAYMENTS = httpx.Client(base_url=PAYMENTS_URL, timeout=PAYMENTS_TIMEOUT_S)
+
 app = FastAPI(title="checkout")
 
 REQUESTS = Counter(
@@ -78,10 +81,9 @@ def home():
 def place_order():
     order_id = str(uuid.uuid4())
     try:
-        response = httpx.post(
-            f"{PAYMENTS_URL}/payments",
+        response = PAYMENTS.post(
+            "/payments",
             json={"order_id": order_id, "amount": CART_TOTAL},
-            timeout=PAYMENTS_TIMEOUT_S,
         )
         response.raise_for_status()
     except httpx.HTTPError as error:

@@ -16,7 +16,7 @@ def test_healthz_does_not_call_payments(monkeypatch):
     def fail_if_called(*args, **kwargs):
         raise AssertionError("healthz must not call payments")
 
-    monkeypatch.setattr(main.httpx, "post", fail_if_called)
+    monkeypatch.setattr(main.PAYMENTS, "post", fail_if_called)
 
     response = client.get("/healthz")
 
@@ -35,7 +35,7 @@ def test_checkout_succeeds_when_payment_is_approved(monkeypatch):
     def approved(*args, **kwargs):
         return fake_payments_response(200, {"payment_id": "pay-123", "status": "approved"})
 
-    monkeypatch.setattr(main.httpx, "post", approved)
+    monkeypatch.setattr(main.PAYMENTS, "post", approved)
 
     response = client.post("/checkout")
 
@@ -47,7 +47,7 @@ def test_checkout_returns_502_when_payments_fails(monkeypatch):
     def unavailable(*args, **kwargs):
         return fake_payments_response(503, {"detail": "payment gateway unavailable"})
 
-    monkeypatch.setattr(main.httpx, "post", unavailable)
+    monkeypatch.setattr(main.PAYMENTS, "post", unavailable)
 
     response = client.post("/checkout")
 
@@ -59,7 +59,7 @@ def test_checkout_returns_502_when_payments_times_out(monkeypatch):
     def timeout(*args, **kwargs):
         raise httpx.ReadTimeout("payments took too long")
 
-    monkeypatch.setattr(main.httpx, "post", timeout)
+    monkeypatch.setattr(main.PAYMENTS, "post", timeout)
 
     response = client.post("/checkout")
 
