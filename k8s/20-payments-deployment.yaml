@@ -44,7 +44,7 @@ spec:
             - name: LATENCY_MS
               value: "0"
             - name: FAILURE_RATE
-              value: "0.2"
+              value: "0"
           resources:
             requests:
               cpu: 50m
