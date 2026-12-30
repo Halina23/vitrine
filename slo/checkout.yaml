@@ -1,0 +1,52 @@
+# Source for Sloth. Generate the rules with:
+#   docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/work -w /work \
+#     ghcr.io/slok/sloth:v0.16.0 generate -i slo/checkout.yaml -o k8s/32-checkout-slo-rules.yaml
+apiVersion: sloth.slok.dev/v1
+kind: PrometheusServiceLevel
+metadata:
+  name: vitrine-checkout
+  namespace: loja
+spec:
+  service: "checkout"
+  labels:
+    owner: "halina23"
+    repo: "Halina23/vitrine"
+  slos:
+    - name: "orders-availability"
+      objective: 99.9
+      description: "Share of POST /checkout requests without a 5xx response."
+      sli:
+        events:
+          errorQuery: (sum(rate(http_requests_total{job="checkout",path="/checkout",status=~"5.."}[{{.window}}])) or vector(0))
+          totalQuery: sum(rate(http_requests_total{job="checkout",path="/checkout"}[{{.window}}]))
+      alerting:
+        name: CheckoutOrdersErrorBudgetBurn
+        labels:
+          category: "availability"
+        annotations:
+          summary: "Checkout orders are failing faster than the 99.9% SLO allows"
+        pageAlert:
+          labels:
+            severity: critical
+        ticketAlert:
+          labels:
+            severity: warning
+    - name: "orders-latency"
+      objective: 99
+      description: "Share of POST /checkout requests answered in 500 ms or less."
+      sli:
+        events:
+          errorQuery: (sum(rate(http_request_duration_seconds_count{job="checkout",path="/checkout"}[{{.window}}])) - sum(rate(http_request_duration_seconds_bucket{job="checkout",path="/checkout",le="0.5"}[{{.window}}])))
+          totalQuery: sum(rate(http_request_duration_seconds_count{job="checkout",path="/checkout"}[{{.window}}]))
+      alerting:
+        name: CheckoutOrdersLatencyBudgetBurn
+        labels:
+          category: "latency"
+        annotations:
+          summary: "Too many checkout orders take more than 500 ms for the 99% SLO"
+        pageAlert:
+          labels:
+            severity: critical
+        ticketAlert:
+          labels:
+            severity: warning
