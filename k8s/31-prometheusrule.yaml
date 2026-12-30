@@ -1,0 +1,36 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: vitrine-slo
+  namespace: loja
+  labels:
+    app.kubernetes.io/part-of: vitrine
+spec:
+  groups:
+    - name: checkout-availability
+      rules:
+        # error ratio = 5xx orders / all orders; "or vector(0)" returns 0 instead of no data
+        - record: checkout:error_ratio:rate5m
+          expr: |
+            (sum(rate(http_requests_total{job="checkout", path="/checkout", status=~"5.."}[5m])) or vector(0))
+            /
+            sum(rate(http_requests_total{job="checkout", path="/checkout"}[5m]))
+        - record: checkout:error_ratio:rate1h
+          expr: |
+            (sum(rate(http_requests_total{job="checkout", path="/checkout", status=~"5.."}[1h])) or vector(0))
+            /
+            sum(rate(http_requests_total{job="checkout", path="/checkout"}[1h]))
+        # SLO 99.9%: error budget = 0.001. Burn rate 14.4 for 1h spends 2% of a 30-day budget.
+        - alert: CheckoutErrorBudgetFastBurn
+          expr: |
+            checkout:error_ratio:rate1h > (14.4 * 0.001)
+            and
+            checkout:error_ratio:rate5m > (14.4 * 0.001)
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: Checkout is burning its error budget 14.4 times too fast
+            description: >-
+              {{ $value | humanizePercentage }} of checkout orders failed in the last hour.
+              At this rate, the 30-day error budget of the 99.9% SLO lasts about 2 days.
