@@ -92,3 +92,39 @@ Tests and lint:
 
 Moved from the `loja/` folder of
 [softhubco-academy](https://github.com/Halina23/softhubco-academy), keeping the full history.
+
+## Observability
+
+- Both services expose Prometheus metrics at `/metrics`: `http_requests_total`
+  (`method`, `path`, `status`) and `http_request_duration_seconds` (histogram).
+- `k8s/30-servicemonitor.yaml` makes Prometheus scrape every pod of the Services labeled
+  `app.kubernetes.io/part-of: vitrine`.
+- The monitoring stack (Prometheus, Grafana, Alertmanager) is installed by Argo CD from
+  `argocd/monitoring.yaml` (chart `kube-prometheus-stack`). The Grafana admin password lives
+  in the `grafana-admin` Secret, created by hand and never stored in Git.
+
+### SLOs
+
+| SLO | SLI | Objective (30 days) |
+| --- | --- | --- |
+| `orders-availability` | `POST /checkout` without a 5xx response | 99.9% |
+| `orders-latency` | `POST /checkout` answered in 500 ms or less | 99% |
+
+`slo/checkout.yaml` is the Sloth source. The rules in `k8s/32-checkout-slo-rules.yaml` are
+generated from it; do not edit them by hand:
+
+    docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/work -w /work \
+      ghcr.io/slok/sloth:v0.16.0 generate -i slo/checkout.yaml -o k8s/32-checkout-slo-rules.yaml
+
+Alerts: page (`severity: critical`) on fast burns (1h/5m, 6h/30m) and ticket
+(`severity: warning`) on slow burns (1d/2h, 3d/6h).
+
+### Open the UIs
+
+    kubectl --context kind-estudo -n monitoring port-forward svc/monitoring-grafana 3000:80
+    # http://localhost:3000, user admin, password in the grafana-admin Secret
+    kubectl --context kind-estudo -n monitoring port-forward svc/monitoring-kube-prometheus-prometheus 9090:9090
+    # http://localhost:9090
+
+The Sloth SLO dashboard (grafana.com ID 14348) was imported by hand and is lost when the
+Grafana pod restarts; provisioning it from Git is a follow-up.
